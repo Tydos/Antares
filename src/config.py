@@ -56,10 +56,10 @@ class Settings(BaseSettings):
     embed_provider: str = "openai"
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
-    openai_chat_model: str = "gpt-6.3-astra"
-    openai_judge_model: str = "gpt-6.3-astra"
+    openai_chat_model: str = "gpt-6-luna"
+    openai_judge_model: str = "gpt-6-luna"
     openai_max_tokens: int = 1024
-    openai_send_temperature: bool = False
+    openai_reasoning_effort: str = "none"
     openai_embed_model: str = "text-embedding-3-small"
     openai_embed_batch_size: int = 256
     openai_timeout: int = 60

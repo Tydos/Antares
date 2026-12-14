@@ -31,7 +31,7 @@ def openai_settings(monkeypatch):
 class TestOpenAIAdapter:
     @pytest.mark.asyncio
     async def test_sends_messages_and_returns_text(self, monkeypatch):
-        monkeypatch.setattr("src.config.settings.openai_send_temperature", False)
+        monkeypatch.setattr("src.config.settings.openai_reasoning_effort", "low")
         adapter = OpenAIAdapter(model="m", token="sk-test")
         body = {"choices": [{"message": {"content": "  hello  "}}]}
         adapter._client.post = AsyncMock(return_value=_response(200, body))
@@ -41,11 +41,12 @@ class TestOpenAIAdapter:
         payload = adapter._client.post.call_args.kwargs["json"]
         assert text == "hello"
         assert payload["max_completion_tokens"] == 50
+        assert payload["reasoning_effort"] == "low"
         assert "temperature" not in payload
 
     @pytest.mark.asyncio
-    async def test_sends_temperature_when_enabled(self, monkeypatch):
-        monkeypatch.setattr("src.config.settings.openai_send_temperature", True)
+    async def test_sends_temperature_when_not_reasoning(self, monkeypatch):
+        monkeypatch.setattr("src.config.settings.openai_reasoning_effort", "none")
         adapter = OpenAIAdapter(model="m", token="sk-test")
         adapter._client.post = AsyncMock(return_value=_response(200, {"choices": []}))
 

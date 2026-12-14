@@ -30,8 +30,8 @@ class OpenAIAdapter(LLMAdapter):
         Args:
             messages: Chat messages with ``role`` and ``content``; system messages pass through.
             max_tokens: Upper bound on generated tokens, sent as ``max_completion_tokens``.
-            temperature: Sent only when ``settings.openai_send_temperature`` is true, because
-                some OpenAI models reject a custom temperature.
+            temperature: Sent only when ``settings.openai_reasoning_effort`` is ``none``,
+                because OpenAI rejects a custom temperature while the model is reasoning.
 
         Returns:
             The first choice's text, stripped; empty string when the model returns none.
@@ -45,7 +45,10 @@ class OpenAIAdapter(LLMAdapter):
             "messages": messages,
             "max_completion_tokens": max_tokens,
         }
-        if settings.openai_send_temperature:
+        effort = settings.openai_reasoning_effort.strip().lower()
+        if effort:
+            payload["reasoning_effort"] = effort
+        if effort == "none":
             payload["temperature"] = temperature
 
         response = await self._client.post(self._url, json=payload)
