@@ -11,6 +11,7 @@ from src.evaluation.answer_quality import (
 )
 from src.evaluation.gold_set import generate_gold_set
 from src.evaluation.runner import gold_set_hash, gold_set_status, load_qa_file, run_retrieval_eval
+from src.inference.providers import embed_model_name, judge_model_name
 from src.inference.rag_generator import create_rag_generator
 from src.interfaces import EmbedderProtocol, RerankerProtocol
 from src.routes.context import eval_context, is_htmx, templates
@@ -38,10 +39,10 @@ async def eval_generate_gold_set(
     sample_n: int = Form(20),
     db: DBManager = Depends(get_db),
 ):
-    if not settings.hf_token:
+    if not judge_available():
         raise HTTPException(
             status_code=400,
-            detail="HF_TOKEN is required to generate a gold set with the HF judge model.",
+            detail="An LLM API key is required to generate a gold set.",
         )
 
     sample_n = max(0, min(sample_n, settings.gold_set_sample_max))
@@ -121,8 +122,8 @@ async def eval_run(
         "include_answer_quality": run_answer_quality,
         "rerank_enabled": settings.rerank_enabled,
         "llm": resolved_llm,
-        "judge_model": settings.hf_judge_model,
-        "embed_model": settings.hf_embed_model,
+        "judge_model": judge_model_name(),
+        "embed_model": embed_model_name(),
         "chunk_size": settings.pdf_chunk_size,
         "chunk_overlap": settings.pdf_chunk_overlap,
     }

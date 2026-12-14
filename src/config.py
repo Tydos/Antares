@@ -52,7 +52,19 @@ class Settings(BaseSettings):
 
     llm_temperature: float = 0.2
 
-    rerank_enabled: bool = True
+    llm_provider: str = "openai"
+    embed_provider: str = "openai"
+    openai_api_key: str = ""
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_chat_model: str = "gpt-6-luna"
+    openai_judge_model: str = "gpt-6-luna"
+    openai_max_tokens: int = 1024
+    openai_reasoning_effort: str = "none"
+    openai_embed_model: str = "text-embedding-3-small"
+    openai_embed_batch_size: int = 256
+    openai_timeout: int = 60
+
+    rerank_enabled: bool = False
     hf_rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     hf_rerank_timeout: int = 30
     rerank_candidate_multiplier: int = 4

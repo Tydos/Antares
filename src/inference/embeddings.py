@@ -27,6 +27,34 @@ class HFTimeoutError(HFError):
     """Raised when an embedding request times out after retries."""
 
 
+def validate_embedding_batch(texts: list[str], vectors: list[list[float]]) -> None:
+    """Ensure API output matches input count and ``settings.embed_dim``.
+
+    Args:
+        texts: Input texts sent in the request.
+        vectors: Parsed embedding vectors from the API.
+
+    Raises:
+        InvalidEmbeddingDimensions: If count, shape, or vector length is wrong.
+    """
+    expected = settings.embed_dim
+
+    if len(vectors) != len(texts):
+        raise InvalidEmbeddingDimensions(f"Expected {len(texts)} embeddings, got {len(vectors)}")
+
+    for index, vector in enumerate(vectors):
+        if not isinstance(vector, list) or not vector:
+            raise InvalidEmbeddingDimensions(f"Embedding at index {index} is not a non-empty list")
+        if len(vector) != expected:
+            raise InvalidEmbeddingDimensions(
+                f"Embedding at index {index} has length {len(vector)}, expected {expected}"
+            )
+        if not all(isinstance(value, (int, float)) for value in vector):
+            raise InvalidEmbeddingDimensions(
+                f"Embedding at index {index} contains non-numeric values"
+            )
+
+
 class HuggingFaceEmbeddingService:
     """Generate text embeddings via the Hugging Face Inference API."""
 
@@ -60,26 +88,7 @@ class HuggingFaceEmbeddingService:
         Raises:
             InvalidEmbeddingDimensions: If count, shape, or vector length is wrong.
         """
-        expected = settings.embed_dim
-
-        if len(vectors) != len(texts):
-            raise InvalidEmbeddingDimensions(
-                f"Expected {len(texts)} embeddings, got {len(vectors)}"
-            )
-
-        for index, vector in enumerate(vectors):
-            if not isinstance(vector, list) or not vector:
-                raise InvalidEmbeddingDimensions(
-                    f"Embedding at index {index} is not a non-empty list"
-                )
-            if len(vector) != expected:
-                raise InvalidEmbeddingDimensions(
-                    f"Embedding at index {index} has length {len(vector)}, expected {expected}"
-                )
-            if not all(isinstance(value, (int, float)) for value in vector):
-                raise InvalidEmbeddingDimensions(
-                    f"Embedding at index {index} contains non-numeric values"
-                )
+        validate_embedding_batch(texts, vectors)
 
     async def _fetch_embeddings(self, texts: list[str]) -> list[list[float]]:
         """Request embeddings for a batch of texts with transient-error retries.

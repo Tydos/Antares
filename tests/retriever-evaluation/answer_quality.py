@@ -26,7 +26,6 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parents[2] / ".env")
 
-from src.config import settings  # noqa: E402
 from src.evaluation.answer_quality import (  # noqa: E402
     MODES,
     evaluate_answer_quality_item,
@@ -34,7 +33,8 @@ from src.evaluation.answer_quality import (  # noqa: E402
     summarize_answer_quality,
 )
 from src.evaluation.runner import load_qa_file  # noqa: E402
-from src.inference.llm_adapters import HuggingFaceAdapter  # noqa: E402
+from src.inference.llm_adapters import LLMAdapter  # noqa: E402
+from src.inference.providers import create_judge_adapter, judge_model_name  # noqa: E402
 
 
 def call_api(api: str, question: str, top_k: int, mode: str) -> dict:
@@ -52,7 +52,7 @@ async def evaluate_mode(
     qa: list[dict],
     mode: str,
     top_k: int,
-    judge: HuggingFaceAdapter,
+    judge: LLMAdapter,
     delay: float,
 ) -> list[dict]:
     results = []
@@ -119,9 +119,7 @@ def print_summary(mode_results: dict[str, list[dict]]) -> None:
 async def _main_async(args: argparse.Namespace) -> int:
     qa, _ = load_qa_file(args.qa)
     print(f"Loaded {len(qa)} questions from {args.qa}")
-    print(
-        f"Judge model: {settings.hf_judge_model}  |  search mode: {args.mode}  |  top-k: {args.top_k}"
-    )
+    print(f"Judge model: {judge_model_name()}  |  search mode: {args.mode}  |  top-k: {args.top_k}")
 
     try:
         h = requests.get(f"{args.api}/health", timeout=10)
@@ -132,11 +130,7 @@ async def _main_async(args: argparse.Namespace) -> int:
         print(f"API unreachable: {exc}")
         return 1
 
-    judge = HuggingFaceAdapter(
-        model=settings.hf_judge_model,
-        token=settings.hf_token,
-        timeout=90,
-    )
+    judge = create_judge_adapter(timeout=90)
     modes_to_run = MODES if args.mode == "all" else [args.mode]
     all_results: dict[str, list[dict]] = {}
 

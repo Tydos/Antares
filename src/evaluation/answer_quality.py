@@ -5,7 +5,8 @@ import logging
 import re
 
 from src.config import settings
-from src.inference.llm_adapters import HuggingFaceAdapter
+from src.inference import providers
+from src.inference.llm_adapters import LLMAdapter
 from src.inference.prompt_builder import PromptBuilder
 from src.interfaces import DatabaseProtocol, EmbedderProtocol, GeneratorProtocol, RerankerProtocol
 
@@ -32,7 +33,7 @@ MODES = ["hybrid", "semantic", "keyword"]
 
 
 def judge_available() -> bool:
-    return bool(settings.hf_token.strip())
+    return providers.judge_available()
 
 
 def _parse_score(text: str) -> dict | None:
@@ -57,16 +58,12 @@ def _parse_score(text: str) -> dict | None:
     return None
 
 
-def _create_judge() -> HuggingFaceAdapter:
-    return HuggingFaceAdapter(
-        model=settings.hf_judge_model,
-        token=settings.hf_token,
-        timeout=90,
-    )
+def _create_judge() -> LLMAdapter:
+    return providers.create_judge_adapter(timeout=90)
 
 
 async def judge_faithfulness(
-    judge: HuggingFaceAdapter,
+    judge: LLMAdapter,
     question: str,
     context: str,
     answer: str,
@@ -80,7 +77,7 @@ async def judge_faithfulness(
                     "content": f"Context:\n{context}\n\nQuestion: {question}\n\nAnswer: {answer}",
                 },
             ],
-            max_tokens=settings.hf_judge_max_tokens,
+            max_tokens=providers.judge_max_tokens(),
             temperature=0.0,
         )
     except Exception as exc:
@@ -95,7 +92,7 @@ async def judge_faithfulness(
 
 
 async def judge_answer_relevance(
-    judge: HuggingFaceAdapter,
+    judge: LLMAdapter,
     question: str,
     answer: str,
 ) -> dict:
@@ -108,7 +105,7 @@ async def judge_answer_relevance(
                     "content": f"Question: {question}\n\nAnswer: {answer}",
                 },
             ],
-            max_tokens=settings.hf_judge_max_tokens,
+            max_tokens=providers.judge_max_tokens(),
             temperature=0.0,
         )
     except Exception as exc:
@@ -151,7 +148,7 @@ async def _retrieve_and_generate(
 
 
 async def evaluate_answer_quality_item(
-    judge: HuggingFaceAdapter,
+    judge: LLMAdapter,
     question: str,
     answer: str,
     chunks: list[dict],
