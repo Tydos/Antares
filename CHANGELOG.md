@@ -2,6 +2,26 @@
 
 All notable changes made in agent sessions are recorded here. Newest entries first.
 
+## 2026-12-13
+
+### Added
+
+- `src/evaluation/top_k_sweep.py` — `sweep_top_k` runs retrieval at several `top_k` values for each search variant (`hybrid`, `semantic`, `keyword`, optional `+rerank`) and scores each with the existing `score_retrieval` / `aggregate_scores`. It reuses `runner._retrieve_chunks` so the rerank pool rule (`top_k × multiplier`, capped) stays in one place. `suggest_top_k` picks the smallest k within a tolerance of the best recall. Questions are embedded once in a single batch and served to every run by `PrecomputedEmbedder`, instead of once per k per variant.
+- `src/evaluation/top_k_chart.py` — renders the sweep as a self-contained HTML page with an SVG line chart (recall vs k, light and dark mode, hover tooltips, direct end labels, dashed line for rerank variants) and a full table. Built with the stdlib because the project has no plotting library and adding one needs approval. Only the first four variants are drawn; all are in the table.
+- `tests/retriever-evaluation/sweep_top_k.py` — CLI that builds the DB, embedder and reranker directly (as `main.py` lifespan does) and writes `sweep-<time>.json` and `.html` into `eval_sweep_out_dir`. It does not call `/chat`, so no LLM answer is generated per question. Records the QA file hash so runs can be compared.
+- `tests/test_top_k_sweep.py` — tests for variant parsing, k suggestion, single embedding call, recall rising with k, and HTML output.
+- `src/config.py` — `eval_sweep_k_values`, `eval_sweep_variants`, `eval_sweep_knee_tolerance`, `eval_sweep_out_dir`.
+- `.gitignore` — ignores the sweep output folder.
+
+### Known limitations
+
+- Hybrid and rerank results depend on k (fusion and rerank pools scale with k), so every k is searched separately; semantic and keyword could reuse one large search but do not, for simplicity. Rerank variants make one Hugging Face call per question per k.
+- A failed search for a question counts as recall 0 (same as `run_retrieval_eval`); the `failed` column in the output shows how many.
+- `HuggingFaceReranker` silently returns search order when it fails, so the sweep counts rerank fallbacks (chunks without `rerank_score`) per point and shows them in the table and CLI output; otherwise a failed reranker would plot as believable rerank numbers.
+- Not yet run on real data: Hugging Face returned 402 Payment Required (inference credits used up), and there is no gold set file yet.
+- The sweep is a local offline script with no auth; it is not exposed as an API route.
+- The pre-existing `test_run_retrieval_eval_smoke` failure and the `F841` lint warning in `src/routes/chat.py` were not touched.
+
 ## 2026-09-26
 
 ### Changed

@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     rerank_max_candidates: int = 25
 
     eval_gold_set_path: str = "tests/retriever-evaluation/gold_set.json"
+    eval_sweep_k_values: list[int] = [1, 3, 5, 8, 10, 15, 20]
+    eval_sweep_variants: list[str] = ["hybrid", "semantic", "keyword", "hybrid+rerank"]
+    eval_sweep_knee_tolerance: float = 0.02
+    eval_sweep_out_dir: str = "tests/retriever-evaluation/sweeps"
 
     hf_chat_url: str = "https://router.huggingface.co/v1/chat/completions"
     claude_api_url: str = "https://api.anthropic.com/v1/messages"

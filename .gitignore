@@ -231,3 +231,4 @@ CLAUDE.md
 # Evaluation artifacts
 tests/retriever-evaluation/gold_set.json
 tests/retriever-evaluation/results.json
+tests/retriever-evaluation/sweeps/
