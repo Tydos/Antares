@@ -9,7 +9,8 @@ All notable changes made in agent sessions are recorded here. Newest entries fir
 - `src/inference/openai_adapter.py` — `OpenAIAdapter` implements the existing `LLMAdapter` interface over the Chat Completions REST API with `httpx` (no new package). Sends `max_completion_tokens`; sends `temperature` only when `openai_send_temperature` is true, because some OpenAI models reject a custom temperature. Reuses `_check_response_auth`, so a bad key still surfaces as `LLMAuthError` (HTTP 401 from `/chat`).
 - `src/inference/openai_embeddings.py` — `OpenAIEmbeddingService` implements `EmbedderProtocol`. It asks for `dimensions=embed_dim` (384), so the `chunks.embedding vector(384)` column and indexes stay unchanged. Batches requests, keeps input order by the response `index`, and retries 429/5xx and network errors with backoff.
 - `src/inference/providers.py` — one place that picks the provider from config (`create_embedder`, `create_judge_adapter`, `judge_available`, `judge_model_name`, `embed_model_name`, `judge_max_tokens`), so routes and eval code no longer name a vendor.
-- `src/config.py` — `llm_provider` and `embed_provider` (both `"openai"`), plus `openai_*` settings. `.env.example` gains `OPENAI_API_KEY`.
+- `src/config.py` — `llm_provider` and `embed_provider` (both `"openai"`), plus `openai_*` settings.
+- `.env.example` — groups the AI keys by provider, adds `LLM_PROVIDER`, `EMBED_PROVIDER` and `OPENAI_API_KEY`, notes when `HF_TOKEN` and `CLAUDE_TOKEN` are still needed, and lists the optional OpenAI and rerank overrides, so a new setup knows which key the default config needs.
 
 ### Changed
 
