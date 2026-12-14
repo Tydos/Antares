@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from src.config import PROJECT_ROOT, settings
-from src.inference.embeddings import HuggingFaceEmbeddingService
+from src.inference.providers import create_embedder
 from src.inference.rag_generator import create_rag_generator
 from src.inference.reranker import HuggingFaceReranker
 from src.ingestion.pdf_parser import PDFParser
@@ -25,7 +25,7 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.db = DBManager.create()
-    app.state.embedder = HuggingFaceEmbeddingService()
+    app.state.embedder = create_embedder()
     app.state.generator = create_rag_generator()
     app.state.reranker = HuggingFaceReranker()
     app.state.extractor = PDFParser()

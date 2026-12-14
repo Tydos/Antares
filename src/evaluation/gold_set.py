@@ -6,7 +6,8 @@ import re
 from pathlib import Path
 
 from src.config import settings
-from src.inference.llm_adapters import HuggingFaceAdapter
+from src.inference.llm_adapters import LLMAdapter
+from src.inference.providers import create_judge_adapter, judge_max_tokens
 from src.interfaces import DatabaseProtocol
 
 _SYSTEM_PROMPT = (
@@ -42,7 +43,7 @@ def _parse_qa(text: str) -> dict[str, str] | None:
 
 
 async def _generate_entry(
-    adapter: HuggingFaceAdapter,
+    adapter: LLMAdapter,
     chunk: dict,
     max_tokens: int,
 ) -> dict | None:
@@ -97,24 +98,17 @@ async def generate_gold_set(
 
     Appends to the existing gold set file (does not overwrite prior entries).
     """
-    if not settings.hf_token:
-        raise RuntimeError("HF_TOKEN is not configured.")
+    adapter = create_judge_adapter(timeout=90)
 
     target = out_path or _gold_set_path()
     chunks = db.sample_chunks(sample_n)
     if not chunks:
         return {"generated": 0, "skipped": 0, "total": 0, "path": str(target)}
 
-    adapter = HuggingFaceAdapter(
-        model=settings.hf_judge_model,
-        token=settings.hf_token,
-        timeout=90,
-    )
-
     new_entries: list[dict] = []
     skipped = 0
     for chunk in chunks:
-        entry = await _generate_entry(adapter, chunk, settings.hf_judge_max_tokens)
+        entry = await _generate_entry(adapter, chunk, judge_max_tokens())
         if entry:
             new_entries.append(entry)
         else:

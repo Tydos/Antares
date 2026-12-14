@@ -95,6 +95,10 @@ class TestRunnerHelpers:
 
 
 class TestGoldSetGeneration:
+    @pytest.fixture(autouse=True)
+    def _use_hf_provider(self, monkeypatch):
+        monkeypatch.setattr("src.config.settings.llm_provider", "hf")
+
     @pytest.mark.asyncio
     async def test_generate_gold_set_requires_hf_token(self, monkeypatch, tmp_path: Path):
         from src.evaluation.gold_set import generate_gold_set
@@ -123,7 +127,7 @@ class TestGoldSetGeneration:
 
         with pytest.MonkeyPatch().context() as mp:
             mp.setattr(
-                "src.evaluation.gold_set.HuggingFaceAdapter.generate",
+                "src.inference.llm_adapters.HuggingFaceAdapter.generate",
                 AsyncMock(return_value='{"question": "What color is the sky?", "answer": "Blue."}'),
             )
             result = await generate_gold_set(5, db, out_path=out_path)
@@ -150,7 +154,7 @@ class TestGoldSetGeneration:
 
         with pytest.MonkeyPatch().context() as mp:
             mp.setattr(
-                "src.evaluation.gold_set.HuggingFaceAdapter.generate",
+                "src.inference.llm_adapters.HuggingFaceAdapter.generate",
                 AsyncMock(return_value="not json at all"),
             )
             result = await generate_gold_set(5, db, out_path=tmp_path / "gold.json")
@@ -192,6 +196,7 @@ class TestAnswerQualitySummary:
         assert summary["hybrid"]["by_source"]["a.pdf"]["sample_count"] == 2
 
     def test_judge_available_requires_hf_token(self, monkeypatch):
+        monkeypatch.setattr("src.config.settings.llm_provider", "hf")
         monkeypatch.setattr("src.evaluation.answer_quality.settings.hf_token", "")
         assert judge_available() is False
         monkeypatch.setattr("src.evaluation.answer_quality.settings.hf_token", "tok")

@@ -2,6 +2,33 @@
 
 All notable changes made in agent sessions are recorded here. Newest entries first.
 
+## 2026-12-13
+
+### Added
+
+- `src/inference/openai_adapter.py` — `OpenAIAdapter` implements the existing `LLMAdapter` interface over the Chat Completions REST API with `httpx` (no new package). Sends `max_completion_tokens`; sends `temperature` only when `openai_send_temperature` is true, because some OpenAI models reject a custom temperature. Reuses `_check_response_auth`, so a bad key still surfaces as `LLMAuthError` (HTTP 401 from `/chat`).
+- `src/inference/openai_embeddings.py` — `OpenAIEmbeddingService` implements `EmbedderProtocol`. It asks for `dimensions=embed_dim` (384), so the `chunks.embedding vector(384)` column and indexes stay unchanged. Batches requests, keeps input order by the response `index`, and retries 429/5xx and network errors with backoff.
+- `src/inference/providers.py` — one place that picks the provider from config (`create_embedder`, `create_judge_adapter`, `judge_available`, `judge_model_name`, `embed_model_name`, `judge_max_tokens`), so routes and eval code no longer name a vendor.
+- `src/config.py` — `llm_provider` and `embed_provider` (both `"openai"`), plus `openai_*` settings. `.env.example` gains `OPENAI_API_KEY`.
+
+### Changed
+
+- All LLM calls (chat answers, answer-quality judge, gold-set generation) and all embeddings now go through OpenAI. This is temporary, while the Hugging Face account returns 402 (out of credits). Setting `LLM_PROVIDER=hf` and `EMBED_PROVIDER=hf` restores the old behavior.
+- While `llm_provider` is `openai`, the eval page's LLM choice (auto/claude/hf) is ignored and runs record `llm: openai`.
+- With `openai_send_temperature` false, the judge and gold-set calls now run at OpenAI's default temperature (1.0) instead of 0.2, so judge scores are noisier and not directly comparable with older eval runs.
+- `tests/retriever-evaluation/answer_quality.py` builds its judge with `create_judge_adapter`.
+- `rerank_enabled` now defaults to false. OpenAI has no reranking API, and the Hugging Face reranker silently returns search order when it fails, so leaving it on would report fake rerank results.
+- `HuggingFaceEmbeddingService._validate_embeddings` now calls a shared `validate_embedding_batch` function so both embedders check vectors the same way. The HF retry loop was not merged with the OpenAI one, to keep the HF code and its tests untouched; a shared retry helper is deferred.
+- `main.py`, `answer_quality.py`, `gold_set.py` and the eval/context routes use `providers` instead of Hugging Face classes and settings.
+
+### Known limitations
+
+- Chunks already in the database were embedded with `all-MiniLM-L6-v2`. OpenAI query vectors are not comparable with them, so search over old chunks returns poor results without any error. Every document must be re-uploaded (deleted and uploaded again) after switching.
+- The default chat and judge model is `gpt-6.3-astra`, taken from OpenAI's current docs; change `OPENAI_CHAT_MODEL` / `OPENAI_JUDGE_MODEL` for a cheaper model. On reasoning models, `max_completion_tokens` also covers hidden reasoning tokens, so a low limit can produce empty answers.
+- Like the existing adapters, the judge and eval generator create a new HTTP client per call and do not close it.
+- Still bypassing OpenAI: `tests/retriever-evaluation/generate_gold_set.py` (calls Claude directly), the reranker (Hugging Face, now off by default), and the top_k sweep script from the separate sweep PR (builds the HF embedder directly; to be switched to `create_embedder` once both PRs land).
+- No auth yet: the OpenAI key is shared by every caller; per-user keys or quotas are not supported.
+
 ## 2026-09-26
 
 ### Changed

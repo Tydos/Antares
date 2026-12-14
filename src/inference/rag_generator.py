@@ -2,7 +2,9 @@ import logging
 
 from src.config import settings
 from src.inference.llm_adapters import ClaudeAdapter, LLMAdapter, LLMAuthError
+from src.inference.openai_adapter import OpenAIAdapter
 from src.inference.prompt_builder import PromptBuilder
+from src.inference.providers import uses_openai_llm
 
 _NO_CONTEXT_ANSWER = "I couldn't find anything relevant in the indexed documents."
 
@@ -39,6 +41,17 @@ class LLMResponseGenerator:
 
 def create_rag_generator(llm: str | None = None) -> LLMResponseGenerator:
     choice = (llm or "auto").strip().lower()
+
+    if uses_openai_llm():
+        llm_adapter = OpenAIAdapter(model=settings.openai_chat_model, token=settings.openai_api_key)
+        logging.info("Using OpenAI adapter (model: %s)", settings.openai_chat_model)
+        generator = LLMResponseGenerator(
+            llm=llm_adapter,
+            max_tokens=settings.openai_max_tokens,
+            temperature=settings.llm_temperature,
+        )
+        generator.resolved_llm = "openai"  # type: ignore[attr-defined]
+        return generator
 
     use_claude = choice == "claude" or (choice == "auto" and settings.claude_token)
     if use_claude and settings.claude_token:

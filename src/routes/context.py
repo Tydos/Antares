@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from src.config import PROJECT_ROOT, settings
 from src.evaluation.answer_quality import judge_available
 from src.evaluation.runner import gold_set_status
+from src.inference.providers import judge_model_name
 from src.interfaces import DatabaseProtocol
 
 templates = Jinja2Templates(directory=str(PROJECT_ROOT / "src" / "templates"))
@@ -34,5 +35,5 @@ def eval_context(db: DatabaseProtocol) -> dict:
         "judge_available": judge_available(),
         "rerank_enabled": settings.rerank_enabled,
         "runs": db.list_eval_runs(limit=settings.eval_runs_partial_limit),
-        "judge_model": settings.hf_judge_model,
+        "judge_model": judge_model_name(),
     }

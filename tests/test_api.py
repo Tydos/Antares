@@ -77,7 +77,7 @@ def client(mock_db, mock_embedder, mock_generator, mock_reranker, monkeypatch):
     app.dependency_overrides[get_reranker] = lambda: mock_reranker
     with (
         patch("src.main.DBManager.create", return_value=mock_db),
-        patch("src.main.HuggingFaceEmbeddingService", return_value=mock_embedder),
+        patch("src.main.create_embedder", return_value=mock_embedder),
         patch("src.main.create_rag_generator", return_value=mock_generator),
         patch("src.main.HuggingFaceReranker", return_value=mock_reranker),
         patch("src.main.PDFParser"),
@@ -111,7 +111,8 @@ def test_eval_summary_empty(client, mock_db):
     assert r.json()["status"] == "empty"
 
 
-def test_chat_rerank_uses_wider_pool(client, mock_db, mock_reranker):
+def test_chat_rerank_uses_wider_pool(client, mock_db, mock_reranker, monkeypatch):
+    monkeypatch.setattr("src.config.settings.rerank_enabled", True)
     client.post("/chat", json={"question": "test", "top_k": 5, "persist": False, "rerank": True})
     call_kwargs = mock_db.search_chunks.call_args.kwargs
     assert call_kwargs["k"] == 20
